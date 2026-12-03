@@ -11,6 +11,7 @@ CorkScrew is an closed-source Rokori Executor built with C++ and Smali, it has a
 - Home - Main application interface.
 - Editor - Built-in script editor.
 - Console - Execution output and logging.
+- Settings - Change different settings in the executor.
 
 📂 Project Structure
 
