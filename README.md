@@ -25,7 +25,7 @@ Join the Discord for CorkScrew @ https://discord.gg/VBpXt2subN
 
 📜 License
 
-This project is licensed under the MIT License. See the "LICENSE" (LICENSE) file for more information.
+This project is licensed under the [MIT](https://github.com/nivalox/CorkScrew/refs/heads/main/LICENSE) License. See the "LICENSE" (LICENSE) file for more information.
 
 ---
 
