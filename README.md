@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/nivalox/CorkScrew/refs/heads/main/assets/images/corkscrew.png" width="128" />
 </p>
 
-# CorkScrew
+# CorkScrew (Discontinued)
 
 CorkScrew is an closed-source Rokori Executor built with C++ and Smali, it has a real LuaU Virtual Machine (VM) and a dedicated LuaU execution environment.
 
