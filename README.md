@@ -4,7 +4,7 @@
 
 # CorkScrew (Discontinued)
 
-CorkScrew is an closed-source Rokori Executor built with C++ and Smali, it has a real LuaU Virtual Machine (VM) and a dedicated LuaU execution environment.
+CorkScrew is an open source, discontinued Rokori Executor built with C++ and Smali, it has a real LuaU Virtual Machine (VM) and a dedicated LuaU execution environment.
 
 📑 Features
 
