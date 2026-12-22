@@ -149,6 +149,22 @@ jobject icon(JNIEnv *env, jobject ctx, const unsigned char *data, int len, int s
     return d;
 }
 
+/* decode an embedded PNG into a full-size drawable (no fixed bounds; the view sets them) */
+jobject photo(JNIEnv *env, jobject ctx, const unsigned char *data, int len) {
+    jsize n = (jsize)len;
+    jbyteArray arr = env->NewByteArray(n);
+    if (!arr) return nullptr;
+    env->SetByteArrayRegion(arr, 0, n, (const jbyte *)data);
+    jclass bf = env->FindClass("android/graphics/BitmapFactory");
+    jmethodID dm = bf ? env->GetStaticMethodID(bf, "decodeByteArray", "([BII)Landroid/graphics/Bitmap;") : nullptr;
+    if (!dm) { env->ExceptionClear(); return nullptr; }
+    jobject bmp = env->CallStaticObjectMethod(bf, dm, arr, 0, (jint)n);
+    if (env->ExceptionCheck() || !bmp) { env->ExceptionClear(); return nullptr; }
+    jobject res = ocall(env, ctx, CTXC, "getResources", "()Landroid/content/res/Resources;");
+    return res ? mk(env, "android/graphics/drawable/BitmapDrawable",
+        "(Landroid/content/res/Resources;Landroid/graphics/Bitmap;)V", res, bmp) : nullptr;
+}
+
 /* put an embedded icon to the left of a TextView's text */
 void leftIcon(JNIEnv *env, jobject tv, jobject ctx, const unsigned char *png, int len, int size) {
     jobject ic = icon(env, ctx, png, len, size);

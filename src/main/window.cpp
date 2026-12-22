@@ -7,6 +7,8 @@
 
 namespace cork {
 
+double btnAlpha() { return 1.0 - g_iconTp / 100.0; }
+
 int addv(JNIEnv *env, jobject v, jobject lp) {
     return vcall(env, g_wm, "android/view/ViewManager", "addView",
         "(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V", v, lp);
@@ -36,14 +38,14 @@ void attach(JNIEnv *env) {
     if (g_open) { panelFinal(env); g_attached = addv(env, g_panel, g_plp); return; }
 
     int fade = g_fade;                                      /* first appearance: fade in */
-    vcall(env, g_btn, VW, "setAlpha", "(F)V", fade ? 0.0 : 1.0);
+    vcall(env, g_btn, VW, "setAlpha", "(F)V", fade ? 0.0 : btnAlpha());
     g_attached = addv(env, g_btn, g_blp);
     if (fade) {
         if (g_attached) {
             g_fade = 0;
-            animTo(env, g_btn, 1.0, 1.0, 1.0, (jlong)BOOT_FADE, nullptr);
+            animTo(env, g_btn, 1.0, 1.0, btnAlpha(), (jlong)BOOT_FADE, nullptr);
         } else {
-            vcall(env, g_btn, VW, "setAlpha", "(F)V", 1.0); /* couldn't show it (no overlay permission yet): try again next time */
+            vcall(env, g_btn, VW, "setAlpha", "(F)V", btnAlpha()); /* couldn't show it (no overlay permission yet): try again next time */
         }
     }
 }
@@ -87,7 +89,7 @@ void cancelHide(JNIEnv *env) {
     jobject v = g_open ? g_panel : g_btn;
     jobject a = ocall(env, v, VW, "animate", "()L" VPA ";");
     if (a) vcall(env, a, VPA, "cancel", "()V");
-    vcall(env, v, VW, "setAlpha", "(F)V", 1.0);
+    vcall(env, v, VW, "setAlpha", "(F)V", g_open ? 1.0 : btnAlpha());
 }
 
 /* the fade-out finished */

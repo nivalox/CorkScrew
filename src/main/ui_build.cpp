@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <stdio.h>
 #include "config.h"
 #include "state.h"
 #include "assets.h"
@@ -282,7 +283,7 @@ int build(JNIEnv *env, jobject ctx0) {
         addw(env, pCon, cbar, -1, -2, 0.0);
     }
 
-    /* Settings page: title + the "Bring to console on run" switch */
+    /* Settings page: title, the "Bring to console on run" switch, the toggle icon transparency slider */
     jobject pSet = mk(env, LL, CTX, ctx);
     if (!pSet) return 0;
     vcall(env, pSet, LL, "setOrientation", "(I)V", 1);
@@ -293,6 +294,8 @@ int build(JNIEnv *env, jobject ctx0) {
     if (sTitle) {
         vcall(env, sTitle, TV, "setTypeface", "(Landroid/graphics/Typeface;I)V", (jobject)nullptr, 1);
         vcall(env, sTitle, VW, "setPadding", "(IIII)V", 10, 6, 10, 18);
+        jobject tcl = clicker(env, 18);                    /* 18 = Settings title tapped (Easter egg) */
+        if (tcl) vcall(env, sTitle, VW, "setOnClickListener", "(Landroid/view/View$OnClickListener;)V", tcl);
         addw(env, pSet, sTitle, -1, -2, 0.0);
     }
     jobject sw = label(env, ctx, "android/widget/Switch", "Bring to console on run", 15.0);
@@ -303,6 +306,74 @@ int build(JNIEnv *env, jobject ctx0) {
         jobject scl = clicker(env, 14);                    /* 14 = switch tapped */
         if (scl) vcall(env, sw, VW, "setOnClickListener", "(Landroid/view/View$OnClickListener;)V", scl);
         addw(env, pSet, sw, -1, -2, 0.0);
+    }
+
+    /* "Toggle icon transparency": button preview + label, and the slider under them */
+    jobject sbTxt = nullptr, prev = nullptr, sb = nullptr;
+    jobject gapS = mk(env, VW, CTX, ctx);
+    if (gapS) addw(env, pSet, gapS, 1, 14, 0.0);
+    jobject card = mk(env, LL, CTX, ctx);
+    if (card) {
+        vcall(env, card, LL, "setOrientation", "(I)V", 1);
+        rounded(env, card, (jint)0xFF111111u, 20.0);
+        vcall(env, card, VW, "setPadding", "(IIII)V", 32, 24, 32, 24);
+
+        jobject crow = mk(env, LL, CTX, ctx);
+        if (crow) {
+            vcall(env, crow, LL, "setOrientation", "(I)V", 0);
+            vcall(env, crow, LL, "setGravity", "(I)V", 16);              /* centre vertically */
+            jobject pic = icon(env, ctx, CORKSCREW_PNG, CORKSCREW_PNG_LEN, BS);
+            if (pic) {
+                prev = mk(env, "android/widget/ImageView", CTX, ctx);
+                if (prev) {
+                    vcall(env, prev, "android/widget/ImageView", "setImageDrawable",
+                        "(Landroid/graphics/drawable/Drawable;)V", pic);
+                    vcall(env, prev, VW, "setPadding", "(IIII)V", 18, 18, 18, 18);
+                    jobject pgd = mk(env, GD, "()V");
+                    if (pgd) {
+                        vcall(env, pgd, GD, "setShape", "(I)V", 1);
+                        vcall(env, pgd, GD, "setColor", "(I)V", (jint)(0xFF000000u | ACCENT));
+                        vcall(env, prev, VW, "setBackground", "(Landroid/graphics/drawable/Drawable;)V", pgd);
+                    }
+                    vcall(env, prev, VW, "setAlpha", "(F)V", 1.0 - g_iconTp / 100.0);
+                    addw(env, crow, prev, PREV_SZ, PREV_SZ, 0.0);
+                }
+            }
+            char tp[48];
+            snprintf(tp, sizeof tp, "Toggle icon transparency: %d%%", g_iconTp);
+            sbTxt = label(env, ctx, TV, tp, 15.0);
+            if (sbTxt) {
+                vcall(env, sbTxt, VW, "setPadding", "(IIII)V", 28, 0, 0, 0);
+                addw(env, crow, sbTxt, 0, -2, 1.0);
+            }
+            addw(env, card, crow, -1, -2, 0.0);
+        }
+
+        jobject gapC = mk(env, VW, CTX, ctx);
+        if (gapC) addw(env, card, gapC, 1, 14, 0.0);
+        sb = mk(env, "android/widget/SeekBar", CTX, ctx);
+        if (sb) {
+            vcall(env, sb, "android/widget/ProgressBar", "setMax", "(I)V", ICON_TP_MAX);
+            vcall(env, sb, "android/widget/ProgressBar", "setProgress", "(I)V", g_iconTp);
+            jclass csc = env->FindClass("android/content/res/ColorStateList");   /* accent-coloured track + thumb */
+            jmethodID vo = csc ? env->GetStaticMethodID(csc, "valueOf", "(I)Landroid/content/res/ColorStateList;") : nullptr;
+            if (vo) {
+                jobject csl = env->CallStaticObjectMethod(csc, vo, (jint)(0xFF000000u | ACCENT));
+                if (env->ExceptionCheck() || !csl) env->ExceptionClear();
+                else {
+                    vcall(env, sb, "android/widget/ProgressBar", "setProgressTintList",
+                        "(Landroid/content/res/ColorStateList;)V", csl);
+                    vcall(env, sb, "android/widget/AbsSeekBar", "setThumbTintList",
+                        "(Landroid/content/res/ColorStateList;)V", csl);
+                }
+            } else env->ExceptionClear();
+            if (csc) env->DeleteLocalRef(csc);
+            jobject sl = mk(env, CORK, "(I)V", 17);                 /* 17 = slider moved (set after setProgress) */
+            if (sl) vcall(env, sb, "android/widget/SeekBar", "setOnSeekBarChangeListener",
+                "(Landroid/widget/SeekBar$OnSeekBarChangeListener;)V", sl);
+            addw(env, card, sb, -1, -2, 0.0);
+        }
+        addw(env, pSet, card, -1, -2, 0.0);
     }
 
     addf(env, area, pHome, -1, -1);
@@ -345,6 +416,11 @@ int build(JNIEnv *env, jobject ctx0) {
     g_pages[3] = env->NewGlobalRef(pSet);
     g_set = gear ? env->NewGlobalRef(gear) : nullptr;
     g_sw = sw ? env->NewGlobalRef(sw) : nullptr;
+    g_sb = sb ? env->NewGlobalRef(sb) : nullptr;
+    g_inner = env->NewGlobalRef(inner);
+    g_side = env->NewGlobalRef(sideF);
+    g_sbTxt = sbTxt ? env->NewGlobalRef(sbTxt) : nullptr;
+    g_prev = prev ? env->NewGlobalRef(prev) : nullptr;
     return 1;
 }
 

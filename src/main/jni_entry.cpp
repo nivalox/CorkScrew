@@ -82,7 +82,7 @@ Java_com_roblox_client_ActivityNativeMain_closed(JNIEnv *env, jclass cls) {
    7 = editor text changed, 8 = Paste, 9 = Run Clipboard, 10 = Copy console,
    11 = timer tick, 12 = Stop waiting scripts, 13 = gear (open Settings),
    14 = "Bring to console on run" switch tapped, 15 = panel collapse finished,
-   16 = hide fade-out finished */
+   16 = hide fade-out finished, 17 = toggle icon transparency slider moved, 18 = Settings title tapped */
 JNIEXPORT void JNICALL
 Java_com_roblox_client_ActivityNativeMain_act(JNIEnv *env, jclass cls, jint id) {
     if (!g_panel) return;
@@ -109,6 +109,8 @@ Java_com_roblox_client_ActivityNativeMain_act(JNIEnv *env, jclass cls, jint id) 
     if (id == 11) { schedTick(env); return; }    /* timer tick from the Tick class */
     if (id == 12) { stopAll(env); return; }
     if (id == 14) { toggleAutoConsole(env); return; }
+    if (id == 17) { setIconTransparency(env); return; }   /* Settings: transparency slider */
+    if (id == 18) { easterTap(env); return; }             /* Settings title tapped (Easter egg) */
     if (id == 15) { collapseDone(env); return; }         /* panel collapse animation finished (was the Run class) */
     if (id == 16) { hideDone(env); return; }             /* hide fade-out finished */   /* Settings: "Bring to console on run" switch */
     if (id == 5) {   /* Run: execute the editor text */

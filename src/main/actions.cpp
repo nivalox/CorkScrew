@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "config.h"
 #include "state.h"
+#include "assets.h"
 #include "jni_util.h"
 #include "ui_helpers.h"
 #include "anim.h"
@@ -119,6 +120,47 @@ void toggleAutoConsole(JNIEnv *env) {
     jboolean on = env->CallBooleanMethod(g_sw, m);
     if (env->ExceptionCheck()) { env->ExceptionClear(); return; }
     g_autoConsole = on ? 1 : 0;
+}
+
+/* the transparency slider moved: update the label, the preview and the floating button */
+void setIconTransparency(JNIEnv *env) {
+    if (!g_sb) return;
+    int p = clampi(icall(env, g_sb, "android/widget/ProgressBar", "getProgress", "()I"), 0, ICON_TP_MAX);
+    g_iconTp = p;
+    char t[48];
+    snprintf(t, sizeof t, "Toggle icon transparency: %d%%", p);
+    if (g_sbTxt) vcall(env, g_sbTxt, TV, "setText", "(Ljava/lang/CharSequence;)V", env->NewStringUTF(t));
+    if (g_prev) vcall(env, g_prev, VW, "setAlpha", "(F)V", btnAlpha());
+    if (g_btn) vcall(env, g_btn, VW, "setAlpha", "(F)V", btnAlpha());   /* the button is off screen while Settings is open; it picks this up on close */
+}
+
+/* make a view's background transparent (so the image behind it shows) or set a solid colour */
+static void paint(JNIEnv *env, jobject v, jint argb) {
+    if (v) vcall(env, v, VW, "setBackgroundColor", "(I)V", argb);
+}
+
+/* the panel's own background: the image, or the normal dark colours */
+static void applyEaster(JNIEnv *env) {
+    if (!g_inner) return;
+    if (g_easterOn) {
+        jobject bg = photo(env, g_ctx, AWESOMEITEM_PNG, AWESOMEITEM_PNG_LEN);
+        if (bg) vcall(env, g_inner, VW, "setBackground", "(Landroid/graphics/drawable/Drawable;)V", bg);
+        paint(env, g_side, 0);
+        paint(env, g_area, 0);
+        for (int i = 0; i < NPAGES; i++) paint(env, g_pages[i], 0);
+    } else {
+        rounded(env, g_inner, (jint)0xFF202020u, 28.0);
+        paint(env, g_side, (jint)0xFF2B2B2Bu);
+        paint(env, g_area, (jint)0xFF1A1A1Au);
+        for (int i = 0; i < NPAGES; i++) paint(env, g_pages[i], (jint)0xFF1A1A1Au);
+    }
+}
+
+void easterTap(JNIEnv *env) {
+    if (++g_easter < 6) return;
+    g_easter = 0;
+    g_easterOn = !g_easterOn;
+    applyEaster(env);
 }
 
 }  // namespace cork

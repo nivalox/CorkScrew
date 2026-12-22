@@ -28,4 +28,9 @@ const unsigned char SETTINGS_PNG[] = {
 };
 const int SETTINGS_PNG_LEN = (int)sizeof(SETTINGS_PNG);
 
+const unsigned char AWESOMEITEM_PNG[] = {
+#include "awesomeitem_png.inc"
+};
+const int AWESOMEITEM_PNG_LEN = (int)sizeof(AWESOMEITEM_PNG);
+
 }  // namespace cork
